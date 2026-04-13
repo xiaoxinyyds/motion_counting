@@ -1,0 +1,30 @@
+# 虚拟环境
+venv/
+venv_package/
+env/
+ENV/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 模型权重文件（体积大）
+*.pt
+*.pth
+*.onnx
+*.bin
+
+# 视频文件
+*.mp4
+*.avi
+*.mov
+
+# 其他大文件
+*.pyd
+*.dll
+*.lib
+*.exe
+
+# IDE 配置
+.vscode/
+.idea/
