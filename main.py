@@ -150,6 +150,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.set_filepath()
         self.file_is_playing = True  # 默认状态设置为播放
         self.video_writer = None  # 初始化视频写入对象
+        # 清空视频显示区域
+        self.video_input.clear()
+        self.video_output.clear()
 
     def init_model(self):
         '''
@@ -208,6 +211,9 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         设置计数偏移量，实现次数清零
         '''
         self.count_offset = self.current_count
+        # 立即更新计数显示
+        self.label_count.setText(f"计数: {self.current_count - self.count_offset}")
+        print(f"==debug==>计数清零: current_count={self.current_count}, count_offset={self.count_offset}")
 
     def open_videofile(self):
         '''
@@ -218,7 +224,7 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         file_dialog.setNameFilter("Video Files (*.mp4 *.avi *.mov *.mkv);;All Files (*)")  # 设置文件过滤器
         file_dialog.setViewMode(QFileDialog.List)  # 设置视图模式
 
-        if file_dialog.exec():  # 如果用户选择了文件并点击了“打开”
+        if file_dialog.exec():  # 如果用户选择了文件并点击了"打开"
             file_paths = file_dialog.selectedFiles()  # 获取选择的文件路径
             print(f"选择的文件路径: {file_paths}")  # 输出选择的文件路径
             if file_paths:
@@ -227,6 +233,8 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                     self.statusBar().showMessage(f"状态：文件 {self.video_path} 被选择")
                     print(f"选择的视频文件路径: {self.video_path}")  # 输出选择的路径
                     self.set_filepath()  # 显示文件路径
+                    # 显示视频第一帧作为预览
+                    self.show_video_preview()
                 else:
                     self.statusBar().showMessage("状态："+"选择的文件路径为空")  # 文件名为空的提示
             else:
@@ -234,6 +242,56 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         else:
             # print(f'self.video_path: {self.video_path}')
             self.statusBar().showMessage("状态："+"未选择文件")  # 取消选择文件的提示
+
+    def show_video_preview(self):
+        '''
+        显示视频第一帧作为预览
+        '''
+        if not self.video_path:
+            return
+
+        try:
+            # 打开视频文件
+            video = cv2.VideoCapture(self.video_path)
+            if not video.isOpened():
+                print(f"==debug==>无法打开视频文件: {self.video_path}")
+                return
+
+            # 读取第一帧
+            ret, frame = video.read()
+            if not ret:
+                print("==debug==>无法读取视频帧")
+                video.release()
+                return
+
+            # 获取视频尺寸
+            width = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+            # 计算缩放比例以适应显示区域
+            ratio1 = width / self.video_input.width() if self.video_input.width() > 0 else 1
+            ratio2 = height / self.video_input.height() if self.video_input.height() > 0 else 1
+            ratio = max(ratio1, ratio2)
+
+            # 将BGR转换为RGB
+            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+
+            # 显示预览帧
+            picture = QImage(frame_rgb, width, height, 3 * width, QImage.Format_RGB888)
+            pixmap = QPixmap.fromImage(picture)
+            pixmap.setDevicePixelRatio(ratio)
+            self.video_input.setPixmap(pixmap)
+            self.video_input.show()
+
+            print(f"==debug==>视频预览显示成功: {width}x{height}")
+
+            # 释放视频资源
+            video.release()
+
+        except Exception as e:
+            print(f"==debug==>视频预览显示失败: {e}")
+            import traceback
+            traceback.print_exc()
 
     def start_video(self):
         '''
